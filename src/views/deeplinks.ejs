@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+		<!-- Open Graph Meta Tags -->
+		<meta property="og:title" content="<%= og_title %>" />
+		<meta property="og:description" content="<%= og_description %>" />
+		<meta property="og:url" content="<%= og_url %>" />
+		<meta property="og:image" content="<%= og_image %>" />
+		<meta property="og:type" content="website" />
+
+		<!-- Meta Refresh for Fallback (for bots or no-JS browsers) -->
+		<% if (typeof fallback_url !== 'undefined' && fallback_url) { %>
+		<meta http-equiv="refresh" content="5;url=<%= fallback_url %>" />
+		<% } %>
+
+		<title><%= og_title %></title>
+
+		<!-- Bootstrap CSS -->
+		<link
+			rel="stylesheet"
+			href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
+			integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
+			crossorigin="anonymous"
+		/>
+
+		<!-- Custom Styles -->
+		<style>
+			body {
+				background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+				min-height: 100vh;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+					sans-serif;
+			}
+			.centered {
+				min-height: 60vh;
+			}
+			.spinner-border {
+				width: 3rem;
+				height: 3rem;
+			}
+			.app-info {
+				background: rgba(255, 255, 255, 0.95);
+				border-radius: 15px;
+				padding: 30px;
+				margin: 20px 0;
+				box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+				backdrop-filter: blur(10px);
+				border: 1px solid rgba(255, 255, 255, 0.2);
+			}
+			.btn-primary {
+				background: linear-gradient(45deg, #667eea, #764ba2);
+				border: none;
+				border-radius: 25px;
+				padding: 12px 30px;
+				font-weight: 600;
+			}
+			.btn-outline-secondary {
+				border-radius: 25px;
+				padding: 12px 30px;
+				font-weight: 600;
+			}
+			.logo-container {
+				height: 80px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+		</style>
+	</head>
+
+	<body>
+		<div class="container pt-4">
+			<div class="text-center row justify-content-center">
+				<div class="col-10">
+					<div class="logo-container">
+						<img
+							src="https://deeplink-backend.net/logo.png"
+							class="img-fluid"
+							alt="deeplink-backend Logo"
+							style="max-height: 60px"
+							onerror="this.style.display='none'"
+						/>
+					</div>
+				</div>
+			</div>
+
+			<div class="app-info">
+				<h4 class="text-center text-dark"><%= og_title %></h4>
+				<p class="text-center text-muted"><%= og_description %></p>
+
+				<% if (typeof og_image !== 'undefined' && og_image && og_image !== '' &&
+				og_image !== 'https://deeplink-backend.net/default-image.jpg') { %>
+				<div class="text-center">
+					<img
+						src="<%= og_image %>"
+						alt="Stream Preview"
+						class="img-fluid"
+						style="
+							max-height: 200px;
+							border-radius: 12px;
+							box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+						"
+						onerror="this.style.display='none'"
+					/>
+				</div>
+				<% } %>
+			</div>
+
+			<div class="centered row mt-3 justify-content-center align-items-center">
+				<div class="col-md-6 col-10 text-center">
+					<div class="spinner-border text-white mb-3" role="status">
+						<span class="sr-only">Loading...</span>
+					</div>
+					<p id="message" class="text-white"></p>
+					<p id="redirectMessage" class="text-center d-none text-white">
+						Opening deeplink-backend app...
+					</p>
+					<div id="manualButtons" class="mt-4" style="display: none">
+						<p class="mb-3 text-white">App didn't open automatically?</p>
+						<div class="btn-group-vertical" role="group">
+							<button id="openAppBtn" class="btn btn-primary mb-2">
+								Try Again
+							</button>
+							<button id="downloadBtn" class="btn btn-outline-light">
+								Download App
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- EJS safe variable definitions -->
+		<% var safeAndroidScheme = (typeof android_deep_link !== 'undefined') ?
+		android_deep_link : ''; var safeAndroidIntent = (typeof android_intent !==
+		'undefined') ? android_intent : ''; var safeIosScheme = (typeof
+		ios_deep_link !== 'undefined') ? ios_deep_link : ''; var safePlayStoreUrl =
+		(typeof play_store_url !== 'undefined') ? play_store_url : ''; var
+		safeAppStoreUrl = (typeof app_store_url !== 'undefined') ? app_store_url :
+		''; var safeFallbackUrl = (typeof fallback_url !== 'undefined') ?
+		fallback_url : ''; var safeDeeplinkId = (typeof deeplink_id !== 'undefined')
+		? deeplink_id : ''; var safeCustomParams = (typeof custom_parameters !==
+		'undefined' && custom_parameters !== null) ? custom_parameters : {}; %>
+
+		<script>
+			var deepLinkData = {
+				androidScheme: "<%= safeAndroidScheme %>",
+				androidIntent: "<%= safeAndroidIntent %>",
+				iosScheme: "<%= safeIosScheme %>",
+				playStoreUrl: "<%= safePlayStoreUrl %>",
+				appStoreUrl: "<%= safeAppStoreUrl %>",
+				fallbackUrl: "<%= safeFallbackUrl %>",
+				deepLinkId: "<%= safeDeeplinkId %>",
+				customParams: <%- JSON.stringify(safeCustomParams || {}) %>
+			};
+
+			function isAndroid() {
+				return /Android/i.test(navigator.userAgent);
+			}
+
+			function isiOS() {
+				return /iPhone|iPad|iPod/i.test(navigator.userAgent);
+			}
+
+			function isDesktop() {
+				return !/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+					navigator.userAgent
+				);
+			}
+
+			function hideSpinner() {
+				var spinner = document.querySelector(".spinner-border");
+				if (spinner) {
+					spinner.style.display = "none";
+				}
+			}
+
+			function showManualButtons() {
+				var manualButtons = document.getElementById("manualButtons");
+				if (manualButtons) {
+					manualButtons.style.display = "block";
+				}
+			}
+
+			function attemptDeepLink(scheme, storeUrl, useIntent) {
+				if (typeof useIntent === "undefined") {
+					useIntent = false;
+				}
+
+				var redirected = false;
+				var appOpened = false;
+
+				if (isAndroid() && useIntent && deepLinkData.androidIntent) {
+					console.log("Attempting Android Intent:", deepLinkData.androidIntent);
+
+					try {
+						window.location.href = deepLinkData.androidIntent;
+					} catch (error) {
+						console.error("Intent URL failed:", error);
+					}
+
+					setTimeout(function () {
+						if (!appOpened) {
+							console.log("Intent failed, trying custom scheme:", scheme);
+							try {
+								window.location.href = scheme;
+							} catch (error) {
+								console.error("Custom scheme failed:", error);
+							}
+						}
+					}, 1500);
+
+					setTimeout(function () {
+						if (!appOpened) {
+							hideSpinner();
+							showManualButtons();
+							setupManualButtons(scheme, storeUrl);
+						}
+					}, 4000);
+
+					return;
+				}
+
+				console.log("Attempting custom scheme:", scheme);
+
+				try {
+					window.location.href = scheme;
+
+					setTimeout(function () {
+						if (!redirected) {
+							var iframe = document.createElement("iframe");
+							iframe.style.display = "none";
+							iframe.src = scheme;
+							document.body.appendChild(iframe);
+
+							setTimeout(function () {
+								try {
+									if (iframe && iframe.parentNode) {
+										document.body.removeChild(iframe);
+									}
+								} catch (e) {
+									console.log("Iframe cleanup error:", e);
+								}
+							}, 2000);
+						}
+					}, 100);
+				} catch (error) {
+					console.error("Deep link attempt failed:", error);
+				}
+
+				setTimeout(function () {
+					if (!redirected && !appOpened) {
+						hideSpinner();
+						showManualButtons();
+						setupManualButtons(scheme, storeUrl);
+					}
+				}, 3000);
+
+				var handleVisibilityChange = function () {
+					if (document.hidden) {
+						appOpened = true;
+						redirected = true;
+						console.log("App opened successfully!");
+					}
+				};
+
+				var handleFocusChange = function () {
+					appOpened = true;
+					redirected = true;
+				};
+
+				document.addEventListener("visibilitychange", handleVisibilityChange);
+				window.addEventListener("blur", handleFocusChange);
+
+				setTimeout(function () {
+					document.removeEventListener("visibilitychange", handleVisibilityChange);
+					window.removeEventListener("blur", handleFocusChange);
+				}, 10000);
+			}
+
+			function setupManualButtons(scheme, storeUrl) {
+				var openAppBtn = document.getElementById("openAppBtn");
+				var downloadBtn = document.getElementById("downloadBtn");
+
+				if (openAppBtn) {
+					openAppBtn.onclick = function () {
+						console.log("Manual app open attempt:", scheme);
+						try {
+							window.location.href = scheme;
+						} catch (error) {
+							console.error("Manual app open failed:", error);
+						}
+					};
+				}
+
+				if (downloadBtn) {
+					downloadBtn.onclick = function () {
+						console.log("Redirecting to store:", storeUrl);
+						try {
+							window.location.href = storeUrl;
+						} catch (error) {
+							console.error("Store redirect failed:", error);
+						}
+					};
+				}
+			}
+
+			document.addEventListener("DOMContentLoaded", function () {
+				console.log("DeepLink Data:", deepLinkData);
+				console.log("User Agent:", navigator.userAgent);
+
+				try {
+					if (isDesktop()) {
+						hideSpinner();
+						var messageEl = document.getElementById("message");
+						if (messageEl) {
+							messageEl.textContent =
+								"Please open this link on your mobile device to access the deeplink-backend app.";
+						}
+
+						setTimeout(function () {
+							if (deepLinkData.fallbackUrl) {
+								window.location.href = deepLinkData.fallbackUrl;
+							}
+						}, 3000);
+					} else if (isAndroid()) {
+						var messageEl = document.getElementById("message");
+						var redirectMessageEl = document.getElementById("redirectMessage");
+
+						if (messageEl) {
+							messageEl.textContent = "Opening deeplink-backend app...";
+						}
+						if (redirectMessageEl) {
+							redirectMessageEl.classList.remove("d-none");
+						}
+
+						setTimeout(function () {
+							attemptDeepLink(
+								deepLinkData.androidScheme,
+								deepLinkData.playStoreUrl,
+								true
+							);
+						}, 500);
+					} else if (isiOS()) {
+						var messageEl = document.getElementById("message");
+						var redirectMessageEl = document.getElementById("redirectMessage");
+
+						if (messageEl) {
+							messageEl.textContent = "Opening deeplink-backend app...";
+						}
+						if (redirectMessageEl) {
+							redirectMessageEl.classList.remove("d-none");
+						}
+
+						setTimeout(function () {
+							attemptDeepLink(
+								deepLinkData.iosScheme,
+								deepLinkData.appStoreUrl,
+								false
+							);
+						}, 500);
+					} else {
+						hideSpinner();
+						var messageEl = document.getElementById("message");
+						if (messageEl) {
+							messageEl.textContent =
+								"Click below to open the app or download it.";
+						}
+						showManualButtons();
+
+						setupManualButtons(
+							deepLinkData.androidScheme || deepLinkData.iosScheme,
+							deepLinkData.playStoreUrl || deepLinkData.appStoreUrl
+						);
+					}
+				} catch (error) {
+					console.error("Main execution error:", error);
+					hideSpinner();
+					showManualButtons();
+				}
+			});
+
+			window.addEventListener("pageshow", function (event) {
+				if (event.persisted) {
+					hideSpinner();
+					showManualButtons();
+				}
+			});
+		</script>
+	</body>
+</html>
